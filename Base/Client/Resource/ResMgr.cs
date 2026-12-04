@@ -86,7 +86,11 @@ namespace MyGame
             }
 
             Pool.Clear();
-            Provider = null;
+            if (Provider != null)
+            {
+                Provider.Shutdown();
+                Provider = null;
+            }
         }
 
         /// <summary>
@@ -207,7 +211,7 @@ namespace MyGame
         }
 
         /// <summary>
-        /// 选后端：编辑器读 AssetDatabase，真机读 Resources。
+        /// 选后端：编辑器读 AssetDatabase。真机有打包清单时读资源包，否则读 Resources。
         /// </summary>
         /// <returns>加载后端。</returns>
         private static IResProvider CreateProvider()
@@ -215,6 +219,12 @@ namespace MyGame
 #if UNITY_EDITOR
             return new EditorResProvider();
 #else
+            var packed = BundleResProvider.TryCreate();
+            if (packed != null)
+            {
+                return packed;
+            }
+
             return new ResourcesResProvider();
 #endif
         }

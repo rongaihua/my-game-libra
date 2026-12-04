@@ -82,5 +82,12 @@ namespace MyGame
                 bundle.Unload(unloadAllObjects);
             }
         }
+
+        /// <summary>
+        /// 编辑器资源归 AssetDatabase，没有要释放的包。
+        /// </summary>
+        public void Shutdown()
+        {
+        }
     }
 }

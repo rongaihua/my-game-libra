@@ -53,5 +53,10 @@ namespace MyGame
         /// <param name="bundle">资源包。</param>
         /// <param name="unloadAllObjects">是否连带卸载包内已实例化的对象。</param>
         void UnloadBundle(AssetBundle bundle, bool unloadAllObjects);
+
+        /// <summary>
+        /// 释放后端自己持有的包。资源管理器销毁时调用。
+        /// </summary>
+        void Shutdown();
     }
 }

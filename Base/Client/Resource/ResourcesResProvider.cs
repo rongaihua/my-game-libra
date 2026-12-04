@@ -92,5 +92,12 @@ namespace MyGame
                 bundle.Unload(unloadAllObjects);
             }
         }
+
+        /// <summary>
+        /// Resources 不额外持有资源包。
+        /// </summary>
+        public void Shutdown()
+        {
+        }
     }
 }
