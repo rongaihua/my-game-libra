@@ -32,9 +32,14 @@ namespace MyGame
         private const string LogPath = "Library/MyGameBuildAndroid.log";
 
         /// <summary>
-        /// 安装包输出路径。
+        /// 安装包目录和文件名前缀。后面接工程里的 versionCode，避免每次都盖成同一个 1.0。
         /// </summary>
-        private const string ApkPath = "Builds/Android/see_who_pulls_faster.apk";
+        private const string ApkDirectory = "Builds/Android";
+
+        /// <summary>
+        /// 安装包文件名前缀。
+        /// </summary>
+        private const string ApkPrefix = "see_who_pulls_faster_";
 
         /// <summary>
         /// 正在出包，避免重入再打一次。
@@ -157,18 +162,19 @@ namespace MyGame
                     return;
                 }
 
-                var directory = Path.GetDirectoryName(ApkPath);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
+                Directory.CreateDirectory(ApkDirectory);
+                // 安装界面读的是 bundleVersion，以前写死 1.0，所以每次都显示版本 1.0。
+                // 和 versionCode 用同一个数，文件名也带上它。
+                var version = PlayerSettings.Android.bundleVersionCode;
+                PlayerSettings.bundleVersion = version.ToString();
+                var apkPath = ApkDirectory + "/" + ApkPrefix + version + ".apk";
 
                 EditorUserBuildSettings.buildAppBundle = false;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,
-                    locationPathName = ApkPath,
+                    locationPathName = apkPath,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android
                 });
@@ -179,7 +185,7 @@ namespace MyGame
                 }
 
                 code = 0;
-                Log("RESULT success " + Path.GetFullPath(ApkPath));
+                Log("RESULT success " + Path.GetFullPath(apkPath));
             }
             finally
             {

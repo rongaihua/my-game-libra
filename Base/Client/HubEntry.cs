@@ -2,16 +2,17 @@
 // Copyright (c) WithMe8 2023-2030
 // Author: rongaihua
 // Date: 2026-12-04
-// Desc: 总入口：点按钮按场景名加载对应游戏
+// Desc: 总入口：点按钮按场景名加载对应游戏，右下角显示版本号
 //---
 
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace MyGame
 {
     /// <summary>
-    /// 挂在总入口场景。进来随机播一首，右上角可以给两个游戏选背景音乐。
+    /// 挂在总入口场景。进来随机播一首，右上角可以给两个游戏选背景音乐，右下角写版本号。
     /// 游戏自己的入口在 Awake 里初始化，在 OnDestroy 里销毁。
     /// </summary>
     public sealed class HubEntry : MonoBehaviour
@@ -53,8 +54,45 @@ namespace MyGame
             var canvas = UnityEngine.GameObject.Find("EntryCanvas");
             if (canvas != null)
             {
+                ShowVersion(canvas.transform);
                 HubMusicBox.Create(this, canvas.transform);
             }
+        }
+
+        /// <summary>
+        /// 右下角写 Player Settings 里的版本号。字挂在入口画布上，换场景一起拆掉。
+        /// </summary>
+        private static void ShowVersion(Transform canvas)
+        {
+            if (canvas.Find("Version") != null)
+            {
+                return;
+            }
+
+            var sample = canvas.GetComponentInChildren<Text>();
+            var label = new UnityEngine.GameObject("Version", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(Shadow));
+            label.transform.SetParent(canvas, false);
+
+            var rect = (RectTransform)label.transform;
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(1f, 0f);
+            rect.anchoredPosition = new Vector2(-40f, 40f);
+            rect.sizeDelta = new Vector2(420f, 56f);
+
+            var shadow = label.GetComponent<Shadow>();
+            shadow.effectColor = new Color(0.05f, 0.16f, 0.28f, 0.85f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+
+            var text = label.GetComponent<Text>();
+            text.font = sample != null ? sample.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = 32;
+            text.alignment = TextAnchor.LowerRight;
+            text.color = new Color(1f, 1f, 1f, 0.92f);
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.text = Application.version;
         }
 
         /// <summary>
