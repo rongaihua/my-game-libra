@@ -23,6 +23,8 @@ namespace MyGame
 
         public const string TiaoZhanXiaoChuScene = "entry_TiaoZhanXiaoChu";
 
+        public const string BusJamScene = "entry_BusJam";
+
         /// <summary>
         /// 回到总入口。游戏场景整段卸掉，清理由各入口的 OnDestroy 做。
         /// </summary>
@@ -137,6 +139,14 @@ namespace MyGame
         public void OpenTiaoZhanXiaoChu()
         {
             Open(TiaoZhanXiaoChuScene);
+        }
+
+        /// <summary>
+        /// 进入《疯狂捡快递》。
+        /// </summary>
+        public void OpenBusJam()
+        {
+            Open(BusJamScene);
         }
 
         /// <summary>
