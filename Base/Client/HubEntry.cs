@@ -1,7 +1,7 @@
 //---
 // Copyright (c) WithMe8 2023-2030
 // Author: rongaihua
-// Date: 2026-12-04
+// Date: 2026-12-08
 // Desc: 总入口：点按钮按场景名加载对应游戏，右下角显示版本号
 //---
 
@@ -24,6 +24,16 @@ namespace MyGame
         public const string TiaoZhanXiaoChuScene = "entry_TiaoZhanXiaoChu";
 
         public const string BusJamScene = "entry_BusJam";
+
+        public const string LianLianKanScene = "entry_LianLianKan";
+
+        public const string LittleRogueScene = "entry_LittleRogue";
+
+        public const string WallKickScene = "entry_WallKick";
+
+        public const string ShouTaScene = "entry_ShouTa";
+
+        public const string PuttScene = "entry_Putt";
 
         /// <summary>
         /// 回到总入口。游戏场景整段卸掉，清理由各入口的 OnDestroy 做。
@@ -147,6 +157,46 @@ namespace MyGame
         public void OpenBusJam()
         {
             Open(BusJamScene);
+        }
+
+        /// <summary>
+        /// 进入《连连看》。
+        /// </summary>
+        public void OpenLianLianKan()
+        {
+            Open(LianLianKanScene);
+        }
+
+        /// <summary>
+        /// 进入《小地牢》。
+        /// </summary>
+        public void OpenLittleRogue()
+        {
+            Open(LittleRogueScene);
+        }
+
+        /// <summary>
+        /// 进入《蹬墙》。
+        /// </summary>
+        public void OpenWallKick()
+        {
+            Open(WallKickScene);
+        }
+
+        /// <summary>
+        /// 进入《守塔》。
+        /// </summary>
+        public void OpenShouTa()
+        {
+            Open(ShouTaScene);
+        }
+
+        /// <summary>
+        /// 进入《推杆》。
+        /// </summary>
+        public void OpenPutt()
+        {
+            Open(PuttScene);
         }
 
         /// <summary>

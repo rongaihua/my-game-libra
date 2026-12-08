@@ -11,6 +11,10 @@
 | `ObjectMgr` | 按类型取出和归还对象 |
 | `RoomMgr` | 房间内玩家名单和位置 |
 | `NetMgr` | 局域网 TCP 收发 |
+| `Deadlock` | 没通关且没有合法动作才是死局。局面仍在各游戏里 |
+| `Shuffle` | 原地 Fisher-Yates。随机数由调用方提供 |
+| `GridLanding` | 一列最近空格、一排槽的第一个空位。只读调用方的数组 |
+| `QueueCursor` | 队头游标的前进和取值。游标 int 仍由游戏持有 |
 
 ```csharp
 var app = new App();
