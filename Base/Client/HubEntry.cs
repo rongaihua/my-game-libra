@@ -35,6 +35,10 @@ namespace MyGame
 
         public const string PuttScene = "entry_Putt";
 
+        public const string PoolScene = "entry_Pool";
+
+        public const string RaceScene = "entry_Race";
+
         /// <summary>
         /// 回到总入口。游戏场景整段卸掉，清理由各入口的 OnDestroy 做。
         /// </summary>
@@ -52,10 +56,35 @@ namespace MyGame
         private AudioClip mSceneClip;
 
         /// <summary>
+        /// 横屏游戏打开时锁住。回到总入口再放开。
+        /// </summary>
+        public static void UseLandscape()
+        {
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeRight = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+        }
+
+        /// <summary>
+        /// 总入口恢复工程默认的自动旋转。
+        /// </summary>
+        public static void UseAuto()
+        {
+            Screen.autorotateToPortrait = true;
+            Screen.autorotateToPortraitUpsideDown = true;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+        }
+
+        /// <summary>
         /// 进场景随机播一首。声源挂在这个物体上，换场景时一起拆掉。
         /// </summary>
         private void Awake()
         {
+            UseAuto();
             mSource = gameObject.AddComponent<AudioSource>();
             mSource.playOnAwake = false;
             mSource.loop = true;
@@ -197,6 +226,22 @@ namespace MyGame
         public void OpenPutt()
         {
             Open(PuttScene);
+        }
+
+        /// <summary>
+        /// 进入《台球》。
+        /// </summary>
+        public void OpenPool()
+        {
+            Open(PoolScene);
+        }
+
+        /// <summary>
+        /// 进入《竞速》。
+        /// </summary>
+        public void OpenRace()
+        {
+            Open(RaceScene);
         }
 
         /// <summary>
