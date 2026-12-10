@@ -1,8 +1,8 @@
 //---
 // Copyright (c) WithMe8 2023-2030
 // Author: rongaihua
-// Date: 2026-12-08
-// Desc: 总入口：点按钮按场景名加载对应游戏，右下角显示版本号
+// Date: 2026-12-10
+// Desc: 总入口：点按钮按场景名加载对应游戏，进出时锁方向，右下角显示版本号
 //---
 
 using UnityEngine;
@@ -39,6 +39,42 @@ namespace MyGame
 
         public const string RaceScene = "entry_Race";
 
+        private const int kPortraitWidth = 1080;
+
+        private const int kPortraitHeight = 1920;
+
+        private const int kLandscapeWidth = 1920;
+
+        private const int kLandscapeHeight = 1080;
+
+        private const string kEditorSizeName = "方向";
+
+        private const int kSettleFrames = 4;
+
+        private static bool sHolding;
+
+        private static int sSavedWidth;
+
+        private static int sSavedHeight;
+
+        private static FullScreenMode sSavedMode;
+
+        private static ScreenOrientation sTarget = ScreenOrientation.AutoRotation;
+
+        private static int sWidth;
+
+        private static int sHeight;
+
+        private static int sFramesLeft;
+
+        private static OrientationKeep sKeep;
+
+        private static System.Reflection.MethodInfo sEditorResolution;
+
+        private static bool sEditorMissing;
+
+        private static readonly object[] sEditorArgs = { (uint)0, (uint)0, kEditorSizeName };
+
         /// <summary>
         /// 回到总入口。游戏场景整段卸掉，清理由各入口的 OnDestroy 做。
         /// </summary>
@@ -56,27 +92,251 @@ namespace MyGame
         private AudioClip mSceneClip;
 
         /// <summary>
-        /// 横屏游戏打开时锁住。回到总入口再放开。
+        /// 竖屏游戏打开时锁成竖屏。编辑器和电脑上同时把窗口改成 1080×1920。
         /// </summary>
-        public static void UseLandscape()
+        public static void UsePortrait()
         {
-            Screen.autorotateToPortrait = false;
-            Screen.autorotateToPortraitUpsideDown = false;
-            Screen.autorotateToLandscapeRight = false;
-            Screen.autorotateToLandscapeLeft = true;
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Begin(ScreenOrientation.Portrait, kPortraitWidth, kPortraitHeight);
         }
 
         /// <summary>
-        /// 总入口恢复工程默认的自动旋转。
+        /// 横屏游戏打开时锁成横屏。编辑器和电脑上同时把窗口改成 1920×1080。
+        /// </summary>
+        public static void UseLandscape()
+        {
+            Begin(ScreenOrientation.LandscapeLeft, kLandscapeWidth, kLandscapeHeight);
+        }
+
+        /// <summary>
+        /// 总入口恢复工程默认的自动旋转，并还回进游戏前的窗口。
         /// </summary>
         public static void UseAuto()
+        {
+            sTarget = ScreenOrientation.AutoRotation;
+            sWidth = 0;
+            sHeight = 0;
+            ApplyAutoFlags();
+            Screen.orientation = ScreenOrientation.AutoRotation;
+            if (!sHolding)
+            {
+                return;
+            }
+
+            var width = sSavedWidth;
+            var height = sSavedHeight;
+            var mode = sSavedMode;
+            sHolding = false;
+            ApplyWindow(width, height, mode);
+            sFramesLeft = kSettleFrames;
+            Arm();
+        }
+
+        /// <summary>
+        /// 同一帧只写死方向时，手机正横着会丢掉这次切换。先放开，后面几帧再锁，并改窗口。
+        /// </summary>
+        private static void Begin(ScreenOrientation orientation, int width, int height)
+        {
+            RememberWindow();
+            sTarget = orientation;
+            sWidth = width;
+            sHeight = height;
+            ApplyLockedFlags(orientation);
+            ApplyWindow(width, height, sSavedMode);
+            // 已经是目标方向就别先放开，否则会闪一下。还不是的话，同一帧写死会被丢掉，下一帧再锁。
+            Screen.orientation = Screen.orientation == orientation
+                ? orientation
+                : ScreenOrientation.AutoRotation;
+            sFramesLeft = kSettleFrames;
+            Arm();
+        }
+
+        private static void Tick()
+        {
+            if (sFramesLeft <= 0)
+            {
+                return;
+            }
+
+            sFramesLeft--;
+            if (sTarget == ScreenOrientation.AutoRotation)
+            {
+                ApplyAutoFlags();
+                Screen.orientation = ScreenOrientation.AutoRotation;
+                if (sSavedWidth > 0)
+                {
+                    ApplyWindow(sSavedWidth, sSavedHeight, sSavedMode);
+                }
+
+                return;
+            }
+
+            ApplyLockedFlags(sTarget);
+            Screen.orientation = sTarget;
+            ApplyWindow(sWidth, sHeight, sSavedMode);
+        }
+
+        private static void RememberWindow()
+        {
+            if (sHolding || Application.isMobilePlatform)
+            {
+                return;
+            }
+
+            sSavedWidth = Mathf.Max(1, Screen.width);
+            sSavedHeight = Mathf.Max(1, Screen.height);
+            sSavedMode = Screen.fullScreenMode;
+            sHolding = true;
+        }
+
+        private static void ApplyLockedFlags(ScreenOrientation orientation)
+        {
+            Screen.autorotateToPortrait = orientation == ScreenOrientation.Portrait;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = orientation == ScreenOrientation.LandscapeLeft;
+            Screen.autorotateToLandscapeRight = false;
+        }
+
+        private static void ApplyAutoFlags()
         {
             Screen.autorotateToPortrait = true;
             Screen.autorotateToPortraitUpsideDown = true;
             Screen.autorotateToLandscapeLeft = true;
             Screen.autorotateToLandscapeRight = true;
-            Screen.orientation = ScreenOrientation.AutoRotation;
+        }
+
+        private static void ApplyWindow(int width, int height, FullScreenMode mode)
+        {
+            if (Application.isMobilePlatform || width < 1 || height < 1)
+            {
+                return;
+            }
+
+            if (Application.isEditor)
+            {
+                ApplyEditor(width, height);
+                if (Screen.width != width || Screen.height != height)
+                {
+                    Screen.SetResolution(width, height, FullScreenMode.Windowed);
+                }
+
+                return;
+            }
+
+            if (Screen.width == width && Screen.height == height && Screen.fullScreenMode == mode)
+            {
+                return;
+            }
+
+            Screen.SetResolution(width, height, mode);
+        }
+
+        /// <summary>
+        /// 总入口是竖屏排的。横屏窗口用扩展，把整页留在屏幕里，不锁死方向。
+        /// </summary>
+        private static void FitHubCanvas(UnityEngine.GameObject canvas)
+        {
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null)
+            {
+                return;
+            }
+
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(kPortraitWidth, kPortraitHeight);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        }
+
+        private static void ApplyEditor(int width, int height)
+        {
+            if (sEditorMissing)
+            {
+                return;
+            }
+
+            if (sEditorResolution == null)
+            {
+                var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+                for (var i = 0; i < assemblies.Length; i++)
+                {
+                    var type = assemblies[i].GetType("UnityEditor.PlayModeWindow");
+                    if (type == null)
+                    {
+                        continue;
+                    }
+
+                    sEditorResolution = type.GetMethod(
+                        "SetCustomRenderingResolution",
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    break;
+                }
+
+                if (sEditorResolution == null)
+                {
+                    sEditorMissing = true;
+                    return;
+                }
+            }
+
+            sEditorArgs[0] = (uint)width;
+            sEditorArgs[1] = (uint)height;
+            try
+            {
+                sEditorResolution.Invoke(null, sEditorArgs);
+            }
+            catch (System.Exception)
+            {
+                sEditorResolution = null;
+                sEditorMissing = true;
+            }
+        }
+
+        private static void Arm()
+        {
+            if (sKeep == null)
+            {
+                var go = new UnityEngine.GameObject("Orientation");
+                go.hideFlags = HideFlags.HideInHierarchy;
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                sKeep = go.AddComponent<OrientationKeep>();
+            }
+
+            sKeep.enabled = true;
+        }
+
+        /// <summary>
+        /// 方向要隔一帧才锁得住。挂在不随场景拆掉的物体上，锁完就停。
+        /// </summary>
+        private sealed class OrientationKeep : MonoBehaviour
+        {
+            private void Update()
+            {
+                Tick();
+                if (sFramesLeft <= 0)
+                {
+                    enabled = false;
+                }
+            }
+
+            private void OnDestroy()
+            {
+                if (sKeep != this)
+                {
+                    return;
+                }
+
+                sKeep = null;
+                if (!sHolding)
+                {
+                    return;
+                }
+
+                var width = sSavedWidth;
+                var height = sSavedHeight;
+                var mode = sSavedMode;
+                sHolding = false;
+                sFramesLeft = 0;
+                ApplyWindow(width, height, mode);
+            }
         }
 
         /// <summary>
@@ -95,6 +355,7 @@ namespace MyGame
             var canvas = UnityEngine.GameObject.Find("EntryCanvas");
             if (canvas != null)
             {
+                FitHubCanvas(canvas);
                 ShowVersion(canvas.transform);
                 HubMusicBox.Create(this, canvas.transform);
             }
@@ -253,6 +514,22 @@ namespace MyGame
             {
                 Debug.LogError("游戏场景不在 Build Settings 里：" + sceneName);
                 return;
+            }
+
+            if (sceneName == HubScene)
+            {
+                UseAuto();
+            }
+            else if (sceneName == LianLianKanScene
+                || sceneName == LittleRogueScene
+                || sceneName == PoolScene
+                || sceneName == RaceScene)
+            {
+                UseLandscape();
+            }
+            else
+            {
+                UsePortrait();
             }
 
             SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
