@@ -41,6 +41,8 @@ namespace MyGame
 
         public const string TownScene = "entry_Town";
 
+        public const string ZaoYuScene = "entry_ZaoYu";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -516,6 +518,14 @@ namespace MyGame
         }
 
         /// <summary>
+        /// 进入《遭遇》。
+        /// </summary>
+        public void OpenZaoYu()
+        {
+            Open(ZaoYuScene);
+        }
+
+        /// <summary>
         /// 整场景替换。总入口跟着卸掉，不留第二份状态。
         /// </summary>
         private static void Open(string sceneName)
@@ -534,7 +544,8 @@ namespace MyGame
                 || sceneName == LittleRogueScene
                 || sceneName == PoolScene
                 || sceneName == RaceScene
-                || sceneName == TownScene)
+                || sceneName == TownScene
+                || sceneName == ZaoYuScene)
             {
                 UseLandscape();
             }
