@@ -39,6 +39,8 @@ namespace MyGame
 
         public const string RaceScene = "entry_Race";
 
+        public const string TownScene = "entry_Town";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -506,6 +508,14 @@ namespace MyGame
         }
 
         /// <summary>
+        /// 进入《经营》。
+        /// </summary>
+        public void OpenTown()
+        {
+            Open(TownScene);
+        }
+
+        /// <summary>
         /// 整场景替换。总入口跟着卸掉，不留第二份状态。
         /// </summary>
         private static void Open(string sceneName)
@@ -523,7 +533,8 @@ namespace MyGame
             else if (sceneName == LianLianKanScene
                 || sceneName == LittleRogueScene
                 || sceneName == PoolScene
-                || sceneName == RaceScene)
+                || sceneName == RaceScene
+                || sceneName == TownScene)
             {
                 UseLandscape();
             }
