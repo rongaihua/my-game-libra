@@ -43,6 +43,8 @@ namespace MyGame
 
         public const string ZaoYuScene = "entry_ZaoYu";
 
+        public const string DanMuScene = "entry_DanMu";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -523,6 +525,14 @@ namespace MyGame
         public void OpenZaoYu()
         {
             Open(ZaoYuScene);
+        }
+
+        /// <summary>
+        /// 进入《弹幕》。
+        /// </summary>
+        public void OpenDanMu()
+        {
+            Open(DanMuScene);
         }
 
         /// <summary>
