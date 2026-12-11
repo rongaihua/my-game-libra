@@ -1,8 +1,8 @@
 //---
 // Copyright (c) WithMe8 2023-2030
 // Author: rongaihua
-// Date: 2026-12-10
-// Desc: 总入口：点按钮按场景名加载对应游戏，进出时锁方向，右下角显示版本号
+// Date: 2026-12-11
+// Desc: 总入口：点按钮按场景名加载对应游戏。总入口始终竖屏，游戏按自己的方向锁，右下角显示版本号
 //---
 
 using UnityEngine;
@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace MyGame
 {
     /// <summary>
-    /// 挂在总入口场景。进来随机播一首，右上角可以给两个游戏选背景音乐，右下角写版本号。
+    /// 挂在总入口场景。进来锁竖屏，随机播一首，右上角可以给两个游戏选背景音乐，右下角写版本号。
     /// 游戏自己的入口在 Awake 里初始化，在 OnDestroy 里销毁。
     /// </summary>
     public sealed class HubEntry : MonoBehaviour
@@ -57,6 +57,16 @@ namespace MyGame
 
         private const int kSettleFrames = 4;
 
+        /// <summary>红线距画布顶的距离。按钮只在这条线下面滚动。</summary>
+        private const float kListTop = 1240f;
+
+        /// <summary>列表底边留一点，避免最后一颗贴死屏幕底。</summary>
+        private const float kListBottom = 24f;
+
+        private const float kListGap = 12f;
+
+        private const float kListPad = 20f;
+
         private static bool sHolding;
 
         private static int sSavedWidth;
@@ -65,7 +75,7 @@ namespace MyGame
 
         private static FullScreenMode sSavedMode;
 
-        private static ScreenOrientation sTarget = ScreenOrientation.AutoRotation;
+        private static ScreenOrientation sTarget = ScreenOrientation.Portrait;
 
         private static int sWidth;
 
@@ -114,30 +124,6 @@ namespace MyGame
         }
 
         /// <summary>
-        /// 总入口恢复工程默认的自动旋转，并还回进游戏前的窗口。
-        /// </summary>
-        public static void UseAuto()
-        {
-            sTarget = ScreenOrientation.AutoRotation;
-            sWidth = 0;
-            sHeight = 0;
-            ApplyAutoFlags();
-            Screen.orientation = ScreenOrientation.AutoRotation;
-            if (!sHolding)
-            {
-                return;
-            }
-
-            var width = sSavedWidth;
-            var height = sSavedHeight;
-            var mode = sSavedMode;
-            sHolding = false;
-            ApplyWindow(width, height, mode);
-            sFramesLeft = kSettleFrames;
-            Arm();
-        }
-
-        /// <summary>
         /// 同一帧只写死方向时，手机正横着会丢掉这次切换。先放开，后面几帧再锁，并改窗口。
         /// </summary>
         private static void Begin(ScreenOrientation orientation, int width, int height)
@@ -164,18 +150,6 @@ namespace MyGame
             }
 
             sFramesLeft--;
-            if (sTarget == ScreenOrientation.AutoRotation)
-            {
-                ApplyAutoFlags();
-                Screen.orientation = ScreenOrientation.AutoRotation;
-                if (sSavedWidth > 0)
-                {
-                    ApplyWindow(sSavedWidth, sSavedHeight, sSavedMode);
-                }
-
-                return;
-            }
-
             ApplyLockedFlags(sTarget);
             Screen.orientation = sTarget;
             ApplyWindow(sWidth, sHeight, sSavedMode);
@@ -200,14 +174,6 @@ namespace MyGame
             Screen.autorotateToPortraitUpsideDown = false;
             Screen.autorotateToLandscapeLeft = orientation == ScreenOrientation.LandscapeLeft;
             Screen.autorotateToLandscapeRight = false;
-        }
-
-        private static void ApplyAutoFlags()
-        {
-            Screen.autorotateToPortrait = true;
-            Screen.autorotateToPortraitUpsideDown = true;
-            Screen.autorotateToLandscapeLeft = true;
-            Screen.autorotateToLandscapeRight = true;
         }
 
         private static void ApplyWindow(int width, int height, FullScreenMode mode)
@@ -237,7 +203,7 @@ namespace MyGame
         }
 
         /// <summary>
-        /// 总入口是竖屏排的。横屏窗口用扩展，把整页留在屏幕里，不锁死方向。
+        /// 总入口画布按竖屏 1080×1920。方向由 UsePortrait 锁住。
         /// </summary>
         private static void FitHubCanvas(UnityEngine.GameObject canvas)
         {
@@ -346,11 +312,11 @@ namespace MyGame
         }
 
         /// <summary>
-        /// 进场景随机播一首。声源挂在这个物体上，换场景时一起拆掉。
+        /// 进场景锁竖屏，按钮收进红线下面滚动，再随机播一首。声源挂在这个物体上，换场景时一起拆掉。
         /// </summary>
         private void Awake()
         {
-            UseAuto();
+            UsePortrait();
             mSource = gameObject.AddComponent<AudioSource>();
             mSource.playOnAwake = false;
             mSource.loop = true;
@@ -362,9 +328,119 @@ namespace MyGame
             if (canvas != null)
             {
                 FitHubCanvas(canvas);
+                FitGameList(canvas.transform);
                 ShowVersion(canvas.transform);
                 HubMusicBox.Create(this, canvas.transform);
             }
+        }
+
+        /// <summary>
+        /// 去掉标题和「点一个开始」。场景里的游戏按钮收进红线以下的滚动区。
+        /// 列表挂在入口画布上，换场景一起拆掉。音乐盒和版本号仍留在画布上，不进滚动。
+        /// </summary>
+        private static void FitGameList(Transform canvas)
+        {
+            var title = canvas.Find("Title");
+            if (title != null)
+            {
+                title.gameObject.SetActive(false);
+            }
+
+            var subtitle = canvas.Find("Subtitle");
+            if (subtitle != null)
+            {
+                subtitle.gameObject.SetActive(false);
+            }
+
+            if (canvas.Find("GameList") != null)
+            {
+                return;
+            }
+
+            var childCount = canvas.childCount;
+            var count = 0;
+            for (var i = 0; i < childCount; i++)
+            {
+                if (canvas.GetChild(i).GetComponent<Button>() != null)
+                {
+                    count++;
+                }
+            }
+
+            if (count == 0)
+            {
+                return;
+            }
+
+            var buttons = new RectTransform[count];
+            var index = 0;
+            for (var i = 0; i < childCount; i++)
+            {
+                var child = canvas.GetChild(i);
+                if (child.GetComponent<Button>() == null)
+                {
+                    continue;
+                }
+
+                buttons[index] = (RectTransform)child;
+                index++;
+            }
+
+            var listGo = new UnityEngine.GameObject("GameList", typeof(RectTransform), typeof(ScrollRect));
+            listGo.transform.SetParent(canvas, false);
+            var list = (RectTransform)listGo.transform;
+            list.anchorMin = Vector2.zero;
+            list.anchorMax = Vector2.one;
+            list.offsetMin = new Vector2(0f, kListBottom);
+            list.offsetMax = new Vector2(0f, -kListTop);
+
+            var viewGo = new UnityEngine.GameObject(
+                "Viewport", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(RectMask2D));
+            viewGo.transform.SetParent(list, false);
+            var view = (RectTransform)viewGo.transform;
+            view.anchorMin = Vector2.zero;
+            view.anchorMax = Vector2.one;
+            view.offsetMin = Vector2.zero;
+            view.offsetMax = Vector2.zero;
+            var viewImage = viewGo.GetComponent<Image>();
+            viewImage.color = new Color(1f, 1f, 1f, 0f);
+            viewImage.raycastTarget = true;
+
+            var contentGo = new UnityEngine.GameObject("Content", typeof(RectTransform));
+            contentGo.transform.SetParent(view, false);
+            var content = (RectTransform)contentGo.transform;
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+
+            var cursor = kListPad;
+            for (var i = 0; i < buttons.Length; i++)
+            {
+                var button = buttons[i];
+                var width = button.sizeDelta.x;
+                var height = button.sizeDelta.y;
+                button.SetParent(content, false);
+                button.anchorMin = new Vector2(0.5f, 1f);
+                button.anchorMax = new Vector2(0.5f, 1f);
+                button.pivot = new Vector2(0.5f, 1f);
+                button.sizeDelta = new Vector2(width, height);
+                button.anchoredPosition = new Vector2(0f, -cursor);
+                cursor += height + kListGap;
+            }
+
+            content.sizeDelta = new Vector2(0f, cursor - kListGap + kListPad);
+
+            var scroll = listGo.GetComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = true;
+            scroll.scrollSensitivity = 40f;
+            Canvas.ForceUpdateCanvases();
+            scroll.verticalNormalizedPosition = 1f;
         }
 
         /// <summary>
@@ -548,7 +624,7 @@ namespace MyGame
 
             if (sceneName == HubScene)
             {
-                UseAuto();
+                UsePortrait();
             }
             else if (sceneName == LianLianKanScene
                 || sceneName == LittleRogueScene
