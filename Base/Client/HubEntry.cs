@@ -651,7 +651,9 @@ namespace MyGame
                 || sceneName == PoolScene
                 || sceneName == RaceScene
                 || sceneName == TownScene
-                || sceneName == ZaoYuScene)
+                || sceneName == ZaoYuScene
+                || sceneName == DouDiZhuScene
+                || sceneName == MaJiangScene)
             {
                 UseLandscape();
             }
