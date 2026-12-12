@@ -47,6 +47,8 @@ namespace MyGame
 
         public const string DouDiZhuScene = "entry_DouDiZhu";
 
+        public const string MaJiangScene = "entry_MaJiang";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -619,6 +621,14 @@ namespace MyGame
         public void OpenDouDiZhu()
         {
             Open(DouDiZhuScene);
+        }
+
+        /// <summary>
+        /// 进入《大众麻将》。
+        /// </summary>
+        public void OpenMaJiang()
+        {
+            Open(MaJiangScene);
         }
 
         /// <summary>
