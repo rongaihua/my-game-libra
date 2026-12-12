@@ -45,6 +45,8 @@ namespace MyGame
 
         public const string DanMuScene = "entry_DanMu";
 
+        public const string DouDiZhuScene = "entry_DouDiZhu";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -609,6 +611,14 @@ namespace MyGame
         public void OpenDanMu()
         {
             Open(DanMuScene);
+        }
+
+        /// <summary>
+        /// 进入《斗地主》。
+        /// </summary>
+        public void OpenDouDiZhu()
+        {
+            Open(DouDiZhuScene);
         }
 
         /// <summary>
