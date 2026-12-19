@@ -49,6 +49,8 @@ namespace MyGame
 
         public const string MaJiangScene = "entry_MaJiang";
 
+        public const string WanBuGuoScene = "entry_WanBuGuo";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -629,6 +631,14 @@ namespace MyGame
         public void OpenMaJiang()
         {
             Open(MaJiangScene);
+        }
+
+        /// <summary>
+        /// 进入《玩不过你啊》。
+        /// </summary>
+        public void OpenWanBuGuo()
+        {
+            Open(WanBuGuoScene);
         }
 
         /// <summary>
