@@ -11,6 +11,7 @@
 | `ObjectMgr` | 按类型取出和归还对象 |
 | `RoomMgr` | 房间内玩家名单和位置 |
 | `NetMgr` | 局域网 TCP 收发 |
+| `LanAddress` | 挑本机局域网地址、显示房主地址、解析客人填的地址和端口 |
 | `Deadlock` | 没通关且没有合法动作才是死局。局面仍在各游戏里 |
 | `Shuffle` | 原地 Fisher-Yates。随机数由调用方提供 |
 | `GridLanding` | 一列最近空格、一排槽的第一个空位。只读调用方的数组 |

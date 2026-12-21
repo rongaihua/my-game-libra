@@ -100,6 +100,11 @@ namespace MyGame
         private const int MaxPacket = 256;
 
         /// <summary>
+        /// 连接房主的超时时间，毫秒。路由器和系统默认的超时要几十秒，期间界面一直停在“正在连接”。
+        /// </summary>
+        private const int ConnectTimeout = 6000;
+
+        /// <summary>
         /// 一条 TCP 连接和它还没切完的字节。
         /// </summary>
         private sealed class Peer
@@ -145,6 +150,11 @@ namespace MyGame
         /// 发起连接时的会话号，用来丢掉已经 Stop 的结果。
         /// </summary>
         private int mConnectSession;
+
+        /// <summary>
+        /// 发起连接的时刻，用于超时判断。
+        /// </summary>
+        private int mConnectStart;
 
         /// <summary>
         /// 每次 Stop 加一，使旧连接的完成回调失效。
@@ -214,6 +224,7 @@ namespace MyGame
             Stop();
             var client = new TcpClient();
             mConnectSession = mSession;
+            mConnectStart = Environment.TickCount;
             mConnectTask = client.ConnectAsync(host, port);
             mClient = new Peer { Client = client };
             IsServer = false;
@@ -398,8 +409,20 @@ namespace MyGame
         /// </summary>
         private void PumpConnect()
         {
-            if (mConnectTask == null || !mConnectTask.IsCompleted)
+            if (mConnectTask == null)
             {
+                return;
+            }
+
+            if (!mConnectTask.IsCompleted)
+            {
+                if (unchecked((uint)(Environment.TickCount - mConnectStart)) < (uint)ConnectTimeout)
+                {
+                    return;
+                }
+
+                Stop();
+                App.Events.Emit(new NetFailed { Reason = "连接超时，确认两台设备连在同一个 WiFi，房主还开着房间" });
                 return;
             }
 
@@ -414,7 +437,7 @@ namespace MyGame
 
             if (error != null || !mClient.Client.Connected)
             {
-                var reason = error != null ? error.GetBaseException().Message : "连接失败";
+                var reason = Describe(error);
                 Stop();
                 App.Events.Emit(new NetFailed { Reason = reason });
                 return;
@@ -422,6 +445,43 @@ namespace MyGame
 
             mClient.Client.NoDelay = true;
             App.Events.Emit(new NetConnected());
+        }
+
+        /// <summary>
+        /// 把连接异常转成能看懂的提示。
+        /// </summary>
+        /// <param name="error">连接任务抛出的异常。</param>
+        private static string Describe(Exception error)
+        {
+            if (error == null)
+            {
+                return "连接失败";
+            }
+
+            var inner = error.GetBaseException();
+            var socket = inner as SocketException;
+            if (socket == null)
+            {
+                return string.IsNullOrEmpty(inner.Message) ? "连接失败" : inner.Message;
+            }
+
+            switch (socket.SocketErrorCode)
+            {
+                case SocketError.ConnectionRefused:
+                    return "对方没开房，或不在同一个 WiFi";
+                case SocketError.HostNotFound:
+                    return "地址填错了，核对房主屏幕上的地址";
+                case SocketError.TimedOut:
+                    return "连接超时，确认在同一 WiFi，路由器别开 AP 隔离";
+                case SocketError.NetworkUnreachable:
+                case SocketError.HostUnreachable:
+                case SocketError.NetworkDown:
+                    return "连不到房主，确认两台手机连在同一个 WiFi";
+                case SocketError.ConnectionReset:
+                    return "连接被断开";
+                default:
+                    return string.IsNullOrEmpty(socket.Message) ? "连接失败" : socket.Message;
+            }
         }
 
         /// <summary>
