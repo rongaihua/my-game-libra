@@ -51,6 +51,8 @@ namespace MyGame
 
         public const string WanBuGuoScene = "entry_WanBuGuo";
 
+        public const string LaoHuoGuoScene = "entry_LaoHuoGuo";
+
         private const int kPortraitWidth = 1080;
 
         private const int kPortraitHeight = 1920;
@@ -639,6 +641,14 @@ namespace MyGame
         public void OpenWanBuGuo()
         {
             Open(WanBuGuoScene);
+        }
+
+        /// <summary>
+        /// 进入《捞火锅啊》。
+        /// </summary>
+        public void OpenLaoHuoGuo()
+        {
+            Open(LaoHuoGuoScene);
         }
 
         /// <summary>
