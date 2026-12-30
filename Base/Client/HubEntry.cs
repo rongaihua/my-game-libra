@@ -325,6 +325,11 @@ namespace MyGame
         private void Awake()
         {
             UsePortrait();
+            if (!G.IsReady)
+            {
+                G.Init();
+            }
+
             mSource = gameObject.AddComponent<AudioSource>();
             mSource.playOnAwake = false;
             mSource.loop = true;
@@ -339,6 +344,15 @@ namespace MyGame
                 FitGameList(canvas.transform);
                 ShowVersion(canvas.transform);
                 HubMusicBox.Create(this, canvas.transform);
+            }
+        }
+
+        /// <summary>总入口也要推进资源缓存的空闲淘汰。</summary>
+        private void Update()
+        {
+            if (G.IsReady)
+            {
+                G.App.Update(Mathf.RoundToInt(Time.deltaTime * 1000f));
             }
         }
 

@@ -133,32 +133,33 @@ namespace MyGame
         }
 
         /// <summary>
-        /// 目录只读一次。小猪排在第一张。
+        /// 缺图时用第一张能读到的底纹。
         /// </summary>
         private static Texture DefaultPattern()
         {
-            EnsurePatterns();
-            return sPatternCount > 0 ? sPatterns[0] : null;
+            return LoadPatternAt(0);
         }
 
         /// <summary>
-        /// 这次打开总入口抽一张。
+        /// 这次打开总入口抽一张。只读抽中的那一张，不把八张一次拉进来。
         /// </summary>
         private static Texture PickPattern()
         {
-            EnsurePatterns();
-            if (sPatternCount <= 0)
+            EnsureCache();
+            var start = Random.Range(0, PatternPaths.Length);
+            for (var n = 0; n < PatternPaths.Length; n++)
             {
-                return null;
+                var texture = LoadPatternAt((start + n) % PatternPaths.Length);
+                if (texture != null)
+                {
+                    return texture;
+                }
             }
 
-            return sPatterns[Random.Range(0, sPatternCount)];
+            return null;
         }
 
-        /// <summary>
-        /// 把能读到的底纹收进缓存。
-        /// </summary>
-        private static void EnsurePatterns()
+        private static void EnsureCache()
         {
             if (sPatterns != null)
             {
@@ -166,18 +167,31 @@ namespace MyGame
             }
 
             sPatterns = new Texture[PatternPaths.Length];
-            for (var i = 0; i < PatternPaths.Length; i++)
-            {
-                var texture = LoadPattern(PatternPaths[i]);
-                if (texture == null)
-                {
-                    continue;
-                }
+        }
 
-                texture.wrapMode = TextureWrapMode.Repeat;
-                sPatterns[sPatternCount] = texture;
-                sPatternCount++;
+        private static Texture LoadPatternAt(int index)
+        {
+            EnsureCache();
+            if (index < 0 || index >= PatternPaths.Length)
+            {
+                return null;
             }
+
+            if (sPatterns[index] != null)
+            {
+                return sPatterns[index];
+            }
+
+            var texture = LoadPattern(PatternPaths[index]);
+            if (texture == null)
+            {
+                return null;
+            }
+
+            texture.wrapMode = TextureWrapMode.Repeat;
+            sPatterns[index] = texture;
+            sPatternCount++;
+            return texture;
         }
 
         /// <summary>

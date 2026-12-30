@@ -157,7 +157,7 @@ namespace MyGame
                 SetLabel(Label(Find(item.transform, "txt_name")), song.Name);
                 SetLabel(Label(Find(item.transform, "txt_duration")), HubBgm.Duration);
                 var cover = Find(item.transform, "img_album").GetComponent<RawImage>();
-                cover.texture = HubBgm.Cover(song.Id);
+                row.Cover = cover;
 
                 var playClick = play.gameObject.AddComponent<HubMusicClick>();
                 playClick.Box = this;
@@ -306,6 +306,10 @@ namespace MyGame
                 row.Playing.SetActive(playing);
                 SetLabel(row.SetLabel, chosen ? "已设为BGM" : "设为BGM");
                 row.SetButton.interactable = !chosen;
+                if (mWindow != null && mWindow.activeSelf && row.Cover != null && row.Cover.texture == null)
+                {
+                    row.Cover.texture = HubBgm.Cover(row.Id);
+                }
             }
         }
 
@@ -359,6 +363,7 @@ namespace MyGame
             public UnityEngine.GameObject Playing;
             public Component SetLabel;
             public Button SetButton;
+            public RawImage Cover;
         }
     }
 

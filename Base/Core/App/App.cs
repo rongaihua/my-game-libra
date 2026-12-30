@@ -37,6 +37,11 @@ namespace MyGame
         public ObjectMgr Objects { get; private set; }
 
         /// <summary>
+        /// 引用池。临时对象走这里，不走 <see cref="ObjectMgr"/>。
+        /// </summary>
+        public ReferencePool References { get; private set; }
+
+        /// <summary>
         /// 房间玩家管理器。
         /// </summary>
         public RoomMgr Room { get; private set; }
@@ -54,6 +59,7 @@ namespace MyGame
             Events = Add<EventMgr>();
             Timer = Add<TimerMgr>();
             Objects = Add<ObjectMgr>();
+            References = new ReferencePool();
             Room = Add<RoomMgr>();
             Net = Add<NetMgr>();
         }
@@ -139,6 +145,12 @@ namespace MyGame
             Events = null;
             Timer = null;
             Objects = null;
+            if (References != null)
+            {
+                References.Clear();
+                References = null;
+            }
+
             Room = null;
             Net = null;
         }
